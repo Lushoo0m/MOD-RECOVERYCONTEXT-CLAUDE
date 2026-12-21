@@ -8,9 +8,9 @@ Mod para Claude Code que le da a cada rol (chat permanente) un contexto de recup
 | `/limpiar` | Limpia el contexto. Si no hay checkpoint posterior al último trabajo, pregunta «No hay checkpoint reciente, ¿limpio igual?». `/limpiar si` limpia igual. |
 | `/retomar [rol]` | Carga el último checkpoint: primero de GitHub, si no hay, del archivo local. |
 
-Al abrir un chat con checkpoint guardado aparece un aviso. En la app de escritorio, además,
-hay una fila sobre el cuadro de texto con botones **Checkpoint**, **Retomar <rol>**, **Limpiar**
-y **Ocultar**.
+Al abrir un chat con checkpoint guardado aparece un aviso. Sobre el cuadro de texto, a la
+derecha, hay un ícono 🔖: al tocarlo se despliegan **Checkpoint**, **Retomar <rol>** y
+**Limpiar**; ▾ lo vuelve a plegar.
 
 El issue de un rol es el issue **abierto** con la etiqueta `checkpoints` cuyo título termina
 en `· <rol>` (por ejemplo «Checkpoints · lider-finanzas»).
@@ -34,6 +34,20 @@ En Harness, `/checkpoint` y `/retomar` usan las skills propias de Harness.
    Si pregunta el alcance, elegí «user» con Enter.
    En la app de escritorio: **+** junto al cuadro de texto → **Plugins** → **Add marketplace**
    → `Lushoo0m/MOD-RECOVERYCONTEXT-CLAUDE` → **Add plugin**.
+
+## Actualizar
+
+En PowerShell:
+`claude plugin marketplace update claude-recuperacion`
+`claude plugin update recuperacion@claude-recuperacion`
+Después cerrá y volvé a abrir Claude.
+
+## Sesiones que ya estaban abiertas
+
+Una sesión abierta antes de instalar el mod no lo carga sola. Pedile a Claude en esa sesión:
+«Ejecutá `claude plugin marketplace add Lushoo0m/MOD-RECOVERYCONTEXT-CLAUDE` y
+`claude plugin install recuperacion@claude-recuperacion`» y después escribí `/reload-plugins`.
+Si no aparece, abrí una sesión nueva.
 
 ## Probarlo
 

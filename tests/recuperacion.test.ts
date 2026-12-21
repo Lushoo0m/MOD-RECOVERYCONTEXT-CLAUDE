@@ -141,3 +141,16 @@ test('guardar_checkpoint rechaza un rol con ruta', async ($, on) => {
   const r = await $.tool.call({ tool: 'mcp__recuperacion__guardar_checkpoint', rol: '../x', markdown: 'a' })
   expect(JSON.stringify(r)).toContain('Rol inválido')
 })
+
+test('la fila arranca plegada en un ícono y se despliega', async ($, on) => {
+  await preparar($, on)
+  const BANDA = { plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false } } as const
+  const ui = await $.ui.mount({ ...BANDA, surface: 'desktop' } as any)
+  expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
+  await ui.press({ plugin: 'recuperacion', key: 'abrir' })
+  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeTruthy()
+  await ui.press({ plugin: 'recuperacion', key: 'cerrar' })
+  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
+  await ui.unmount()
+})

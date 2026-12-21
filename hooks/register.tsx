@@ -10,7 +10,8 @@ const checkpoints = atom({ plugin: 'recuperacion', key: 'checkpoints' } as const
 const rolActual = atom({ plugin: 'recuperacion', key: 'rol' } as const, null)
 // Hora de inicio del último turno de trabajo (-1 = ninguno en este chat).
 const ultimoTrabajo = atom({ plugin: 'recuperacion', key: 'ultimoTrabajo' } as const, -1)
-const oculto = atom({ plugin: 'recuperacion', key: 'oculto' } as const, false)
+// Fila de botones desplegada o plegada en un ícono (plegada por defecto).
+const abierto = atom({ plugin: 'recuperacion', key: 'abierto' } as const, false)
 
 // ---------- Limpieza de secretos y datos personales ----------
 
@@ -263,12 +264,21 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
     const lista = await read($, checkpoints)
     const ultimo = lista[0]
-    if (e.props.hasSurvey || (await read($, oculto))) return next(e)
-
     const { Box, Button, Text } = $.ui.resolve(e)
+
+    if (!(await read($, abierto))) {
+      return (
+        <Box justifyContent="flex-end">
+          <Button key="abrir" label="🔖" plain dimColor onPress={() => update($, abierto, () => true)} />
+        </Box>
+      )
+    }
+
     const correr = (command: string, args?: string) => async () => {
+      await update($, abierto, () => false)
       try {
         await $.command.run({ command: await comandoDisponible($, command), args })
       } catch {
@@ -276,16 +286,16 @@ export const register: Register = on => {
       }
     }
     return (
-      <Box gap="sm">
+      <Box gap="sm" justifyContent="flex-end">
         <Text dimColor>
-          {ultimo ? `Último checkpoint: ${ultimo.rol}, ${fecha(ultimo.modificado)}` : 'Sin checkpoint en este chat'}
+          {ultimo ? `Último: ${ultimo.rol}, ${fecha(ultimo.modificado)}` : 'Sin checkpoint'}
         </Text>
         <Button key="cp" label="Checkpoint" onPress={correr('checkpoint')} />
         {lista.slice(0, 3).map(c => (
           <Button key={`r-${c.rol}`} label={`Retomar ${c.rol}`} onPress={correr('retomar', c.rol)} />
         ))}
         <Button key="limpiar" label="Limpiar" onPress={correr('limpiar')} />
-        <Button key="ocultar" label="Ocultar" onPress={() => update($, oculto, () => true)} />
+        <Button key="cerrar" label="▾" plain dimColor onPress={() => update($, abierto, () => false)} />
       </Box>
     )
   })

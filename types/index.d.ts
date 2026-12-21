@@ -6,7 +6,7 @@ declare module 'claude-code' {
       checkpoints: Shaped<Checkpoint[]>
       rol: string | null
       ultimoTrabajo: number
-      oculto: boolean
+      abierto: boolean
     }
   }
 }
