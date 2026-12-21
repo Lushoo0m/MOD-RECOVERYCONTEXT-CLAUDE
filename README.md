@@ -8,9 +8,11 @@ Mod para Claude Code que le da a cada rol (chat permanente) un contexto de recup
 | `/limpiar` | Limpia el contexto. Si no hay checkpoint posterior al último trabajo, pregunta «No hay checkpoint reciente, ¿limpio igual?». `/limpiar si` limpia igual. |
 | `/retomar [rol]` | Carga el último checkpoint: primero de GitHub, si no hay, del archivo local. |
 
-Al abrir un chat con checkpoint guardado aparece un aviso. Sobre el cuadro de texto hay una
-barra traslúcida con un ícono 🔖 a la derecha: al tocarlo se despliegan **Checkpoint**, **Retomar <rol>** y
-**Limpiar**; ▾ lo vuelve a plegar.
+Al abrir un chat con checkpoint guardado aparece un aviso. En la app de escritorio (pestaña
+Code) y en la terminal hay un ícono 🔖 en el margen derecho del cuadro de texto: no ocupa
+fila ni tapa el chat. Al tocarlo flota un menú con **Checkpoint**, **Retomar <rol>**,
+**Limpiar** y **Cerrar**. En el celular y en VS Code el ícono queda arriba del cuadro de
+texto y se despliega al tocarlo.
 
 El issue de un rol es el issue **abierto** con la etiqueta `checkpoints` cuyo título termina
 en `· <rol>` (por ejemplo «Checkpoints · lider-finanzas»).

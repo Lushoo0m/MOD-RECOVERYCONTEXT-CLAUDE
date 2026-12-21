@@ -142,27 +142,47 @@ test('guardar_checkpoint rechaza un rol con ruta', async ($, on) => {
   expect(JSON.stringify(r)).toContain('Rol inválido')
 })
 
-test('la fila arranca plegada en un ícono y se despliega', async ($, on) => {
+test('celular y VS Code: ícono arriba que se despliega', async ($, on) => {
   await preparar($, on)
-  const BANDA = { plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false } } as const
-  const ui = await $.ui.mount({ ...BANDA, surface: 'desktop' } as any)
-  expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
-  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
-  await ui.press({ plugin: 'recuperacion', key: 'abrir' })
-  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeTruthy()
-  await ui.press({ plugin: 'recuperacion', key: 'cerrar' })
-  expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
-  await ui.unmount()
-})
-
-test('la barra se dibuja en todas las superficies', async ($, on) => {
-  await preparar($, on)
-  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+  for (const surface of ['mobile', 'vscode'] as const) {
     const ui = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface } as any)
     expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
+    expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
     await ui.press({ plugin: 'recuperacion', key: 'abrir' })
     expect(await ui.find({ type: 'Button', text: 'Limpiar' })).toBeTruthy()
     await ui.press({ plugin: 'recuperacion', key: 'cerrar' })
     await ui.unmount()
   }
+})
+
+test('escritorio y terminal: ícono al costado, menú flotante, sin fila arriba', async ($, on) => {
+  const { corridos } = await preparar($, on)
+  on('command.list', () => ({ value: [{ name: 'checkpoint' }] as any }))
+  for (const surface of ['desktop', 'terminal'] as const) {
+    corridos.length = 0
+    const ui = await $.ui.mount({
+      plugin: 'recuperacion', component: 'BesidePrompt', surface,
+      props: { maxColumns: 20, floatRows: 10, floatColumns: 40, isWorking: false },
+    } as any)
+    expect(await ui.find({ type: 'Client', key: 'icono' } as any)).toBeTruthy()
+    expect(await ui.find({ type: 'Client', key: 'menu' } as any)).toBeFalsy()
+    await (ui as any).pointer({ type: 'up', x: 0, y: 0, button: 'left', in: 'icono' } as any)
+    expect(await ui.find({ type: 'Client', key: 'menu' } as any)).toBeTruthy()
+    await (ui as any).pointer({ type: 'up', x: 2, y: 1, button: 'left', in: 'menu' } as any)
+    expect(corridos).toContain('checkpoint')
+    expect(await ui.find({ type: 'Client', key: 'menu' } as any)).toBeFalsy()
+    await ui.unmount()
+
+    // Con el costado dibujado, arriba no queda nada.
+    const arriba = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface } as any)
+    expect(await arriba.find({ type: 'Button', text: '🔖' })).toBeFalsy()
+    await arriba.unmount()
+  }
+})
+
+test('sin margen al costado, el ícono queda arriba como respaldo', async ($, on) => {
+  await preparar($, on)
+  const ui = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface: 'desktop' } as any)
+  expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
+  await ui.unmount()
 })

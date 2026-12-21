@@ -154,9 +154,35 @@ async function comandoDisponible($: EngineInterface, nombre: string): Promise<st
   return `${P}:${nombre}`
 }
 
+// Opciones del menú, en el mismo orden en que se dibujan.
+type Opcion = { texto: string; comando: string; args?: string }
+
+function opciones(lista: Checkpoint[]): Opcion[] {
+  return [
+    { texto: 'Checkpoint', comando: 'checkpoint' },
+    ...lista.slice(0, 3).map(c => ({ texto: `Retomar ${c.rol}`, comando: 'retomar', args: c.rol })),
+    { texto: 'Limpiar', comando: 'limpiar' },
+    { texto: 'Cerrar', comando: '' },
+  ]
+}
+
+async function ejecutar($: EngineInterface, o: Opcion): Promise<void> {
+  await update($, abierto, () => false)
+  if (!o.comando) return
+  try {
+    await $.command.run({ command: await comandoDisponible($, o.comando), args: o.args })
+  } catch {
+    $.ui.toast(`No pude abrir /${o.comando}: escribilo en el chat.`)
+  }
+}
+
 // ---------- Registro ----------
 
 export const register: Register = on => {
+  // Si la app dibuja el margen al costado, el ícono va ahí; si no (p. ej. otra versión
+  // de la app), queda arriba como respaldo.
+  let costadoVisto = false
+
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'limpiar',
@@ -263,15 +289,51 @@ export const register: Register = on => {
     return { text: 'Limpiando el contexto…', isTextDisplayOnly: true }
   })
 
+  // Escritorio (pestaña Code) y terminal: ícono en el margen derecho del cuadro de texto;
+  // no ocupa fila. Al tocarlo flota un menú arriba.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    if ((e.surface !== 'desktop' && e.surface !== 'terminal') || e.props.maxColumns < 2) return next(e)
+    if (!costadoVisto) {
+      costadoVisto = true
+      $.ui.invalidate('ui.render')
+    }
+    const { Box, Client } = $.ui.resolve(e)
+    const lista = await read($, checkpoints)
+    const textos = opciones(lista).map(o => o.texto)
+    return (
+      <Box width={2}>
+        <Client key="icono" module="./icono.tsx" props={{ modo: 'icono', opciones: [] }} />
+        {(await read($, abierto)) && (
+          <Box position="absolute" anchor="above" right={0}>
+            <Client key="menu" module="./icono.tsx" props={{ modo: 'menu', opciones: textos }} />
+          </Box>
+        )}
+      </Box>
+    )
+  }).catch(($, e, next) => next(e))
+
+  on('ui.message', async ($, e, next) => {
+    if (e.module !== './icono.tsx' && !e.module.endsWith('/icono.tsx')) return next(e)
+    const data = (e.data ?? {}) as { accion?: string; indice?: number }
+    if (data.accion === 'alternar') {
+      await update($, abierto, v => !v)
+    } else if (data.accion === 'elegir' && typeof data.indice === 'number') {
+      const o = opciones(await read($, checkpoints))[data.indice]
+      if (o) await ejecutar($, o)
+    }
+    return {}
+  })
+
+  // Celular y VS Code no tienen margen al costado: ahí queda el ícono plegable arriba.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (costadoVisto && (e.surface === 'desktop' || e.surface === 'terminal')) return next(e)
     if (e.props.hasSurvey) return next(e)
     const lista = await read($, checkpoints)
     const ultimo = lista[0]
     const { Box, Button, Text } = $.ui.resolve(e)
 
-    // Barra traslúcida a todo el ancho; en la terminal, el fondo suave del tema.
-    const fondo = e.surface === 'terminal' ? 'userMessageBackground' : '#8080801f'
-    const barra = { width: '100%', backgroundColor: fondo, paddingX: 'sm', alignItems: 'center', gap: 'sm', justifyContent: 'flex-end' } as const
+    // Solo el ícono a la derecha, sin barra de fondo.
+    const barra = { alignItems: 'center', gap: 'sm', justifyContent: 'flex-end' } as const
 
     if (!(await read($, abierto))) {
       return (

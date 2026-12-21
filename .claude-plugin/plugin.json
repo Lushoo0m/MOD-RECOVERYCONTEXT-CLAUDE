@@ -1,6 +1,6 @@
 {
   "name": "recuperacion",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Contexto de recuperación por rol: /checkpoint, /retomar, /limpiar y aviso al abrir el chat.",
   "types": "./types/index.d.ts",
   "license": "MIT"
