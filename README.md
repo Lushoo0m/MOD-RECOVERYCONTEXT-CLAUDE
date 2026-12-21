@@ -6,13 +6,16 @@ Mod para Claude Code que le da a cada rol (chat permanente) un contexto de recup
 | --- | --- |
 | `/checkpoint [rol]` | Resume el chat y lo guarda en `.claude/recovery/<rol>.md` (con fecha y hora) y como comentario en el issue de checkpoints del rol. Antes de subirlo quita claves, tokens, emails, teléfonos y material personal o académico, y te dice qué quitó. Si el rol no tiene issue, avisa y no lo crea. |
 | `/limpiar` | Limpia el contexto. Si no hay checkpoint posterior al último trabajo, pregunta «No hay checkpoint reciente, ¿limpio igual?». `/limpiar si` limpia igual. |
+| `/checkpoints` | Abre el panel lateral de checkpoints. |
 | `/retomar [rol]` | Carga el último checkpoint: primero de GitHub, si no hay, del archivo local. |
 
-Al abrir un chat con checkpoint guardado aparece un aviso. En la app de escritorio (pestaña
-Code) y en la terminal hay un ícono 🔖 en el margen derecho del cuadro de texto: no ocupa
-fila ni tapa el chat. Al tocarlo flota un menú con **Checkpoint**, **Retomar <rol>**,
-**Limpiar** y **Cerrar**. En el celular y en VS Code el ícono queda arriba del cuadro de
-texto y se despliega al tocarlo.
+Al abrir un chat con checkpoint guardado aparece un aviso.
+
+- **App de escritorio (local y nube):** panel «Checkpoints» en el panel lateral, que se abre
+  con el botón ▢ de la barra de arriba o con `/checkpoints`. No ocupa lugar sobre el chat.
+  En sesiones locales de la pestaña Code, además, un ícono 🔖 al costado del cuadro de texto.
+- **Terminal:** ícono 🔖 al costado del cuadro de texto (o arriba, si no hay lugar).
+- **Celular y VS Code:** ícono 🔖 arriba del cuadro de texto, que se despliega al tocarlo.
 
 El issue de un rol es el issue **abierto** con la etiqueta `checkpoints` cuyo título termina
 en `· <rol>` (por ejemplo «Checkpoints · lider-finanzas»).

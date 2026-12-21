@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Checkpoint } from '../types'
 
 const P = 'recuperacion'
+const PANEL = 'recuperacion-panel'
 const SUB = '.claude/recovery'
 
 const checkpoints = atom({ plugin: 'recuperacion', key: 'checkpoints' } as const, [], { shape: 'cp-1' })
@@ -204,6 +205,13 @@ export const register: Register = on => {
       isDeferred: false,
     })
 
+    await $.command.register({
+      name: 'checkpoints',
+      description: 'Abre el panel de checkpoints (Checkpoint, Retomar, Limpiar) en el panel lateral',
+    })
+    // En la app de escritorio el panel vive en el panel lateral (botón ▢ de la barra de arriba).
+    if (e.surface === 'desktop') void $.ui.open({ id: PANEL, title: 'Checkpoints' })
+
     const lista = await listar($)
     await update($, checkpoints, () => lista)
     if (lista.length > 0) {
@@ -261,6 +269,29 @@ export const register: Register = on => {
         `Git: ${exclusion}.`,
     }
   }).catch(() => ({ isError: true, result: 'error', text: 'No se pudo guardar el checkpoint local.' }))
+
+  on('command.run', { command: 'checkpoints' }, async $ => {
+    await $.ui.open({ id: PANEL, title: 'Checkpoints' })
+    return { text: 'Panel de checkpoints abierto.', isTextDisplayOnly: true }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const lista = await read($, checkpoints)
+    const ultimo = lista[0]
+    return (
+      <Box flexDirection="column" gap="sm" padding="sm">
+        <Text dimColor>
+          {ultimo ? `Último: ${ultimo.rol}, ${fecha(ultimo.modificado)}` : 'Sin checkpoint en este chat'}
+        </Text>
+        {opciones(lista)
+          .filter(o => o.comando)
+          .map((o, i) => (
+            <Button key={`p-${i}`} label={o.texto} onPress={() => ejecutar($, o)} />
+          ))}
+      </Box>
+    )
+  })
 
   on('command.run', { command: 'limpiar' }, async ($, e) => {
     const forzar = /^\s*(si|sí|s|yes|y)\s*$/i.test(e.args)
@@ -326,7 +357,9 @@ export const register: Register = on => {
 
   // Celular y VS Code no tienen margen al costado: ahí queda el ícono plegable arriba.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (costadoVisto && (e.surface === 'desktop' || e.surface === 'terminal')) return next(e)
+    // Escritorio: panel lateral (y en sesiones locales, el ícono al costado); nada arriba.
+    if (e.surface === 'desktop') return next(e)
+    if (costadoVisto && e.surface === 'terminal') return next(e)
     if (e.props.hasSurvey) return next(e)
     const lista = await read($, checkpoints)
     const ultimo = lista[0]

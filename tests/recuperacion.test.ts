@@ -180,9 +180,26 @@ test('escritorio y terminal: ícono al costado, menú flotante, sin fila arriba'
   }
 })
 
-test('sin margen al costado, el ícono queda arriba como respaldo', async ($, on) => {
+test('terminal sin margen al costado: el ícono queda arriba como respaldo', async ($, on) => {
   await preparar($, on)
-  const ui = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface: 'desktop' } as any)
+  const ui = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface: 'terminal' } as any)
   expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
   await ui.unmount()
+})
+
+test('escritorio: nada arriba del cuadro de texto; panel lateral con los botones', async ($, on) => {
+  const { corridos } = await preparar($, on)
+  on('command.list', () => ({ value: [{ name: 'checkpoint' }] as any }))
+  const arriba = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface: 'desktop' } as any)
+  expect(await arriba.find({ type: 'Button', text: '🔖' })).toBeFalsy()
+  await arriba.unmount()
+
+  const panel = await $.ui.mount({
+    plugin: 'recuperacion', component: 'Pane', requestId: 'recuperacion-panel', surface: 'desktop',
+    props: { title: 'Checkpoints', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  } as any)
+  expect(await panel.find({ type: 'Button', text: 'Limpiar' })).toBeTruthy()
+  await panel.press({ plugin: 'recuperacion', key: 'p-0' })
+  expect(corridos).toContain('checkpoint')
+  await panel.unmount()
 })
