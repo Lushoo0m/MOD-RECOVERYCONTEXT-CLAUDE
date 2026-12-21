@@ -269,9 +269,13 @@ export const register: Register = on => {
     const ultimo = lista[0]
     const { Box, Button, Text } = $.ui.resolve(e)
 
+    // Barra traslúcida a todo el ancho; en la terminal, el fondo suave del tema.
+    const fondo = e.surface === 'terminal' ? 'userMessageBackground' : '#8080801f'
+    const barra = { width: '100%', backgroundColor: fondo, paddingX: 'sm', alignItems: 'center', gap: 'sm', justifyContent: 'flex-end' } as const
+
     if (!(await read($, abierto))) {
       return (
-        <Box justifyContent="flex-end">
+        <Box {...barra}>
           <Button key="abrir" label="🔖" plain dimColor onPress={() => update($, abierto, () => true)} />
         </Box>
       )
@@ -286,7 +290,7 @@ export const register: Register = on => {
       }
     }
     return (
-      <Box gap="sm" justifyContent="flex-end">
+      <Box {...barra}>
         <Text dimColor>
           {ultimo ? `Último: ${ultimo.rol}, ${fecha(ultimo.modificado)}` : 'Sin checkpoint'}
         </Text>

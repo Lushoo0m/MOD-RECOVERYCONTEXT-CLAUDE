@@ -154,3 +154,15 @@ test('la fila arranca plegada en un ícono y se despliega', async ($, on) => {
   expect(await ui.find({ type: 'Button', text: 'Checkpoint' })).toBeFalsy()
   await ui.unmount()
 })
+
+test('la barra se dibuja en todas las superficies', async ($, on) => {
+  await preparar($, on)
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ plugin: 'recuperacion', component: 'AbovePrompt', props: { hasSurvey: false }, surface } as any)
+    expect(await ui.find({ type: 'Button', text: '🔖' })).toBeTruthy()
+    await ui.press({ plugin: 'recuperacion', key: 'abrir' })
+    expect(await ui.find({ type: 'Button', text: 'Limpiar' })).toBeTruthy()
+    await ui.press({ plugin: 'recuperacion', key: 'cerrar' })
+    await ui.unmount()
+  }
+})
